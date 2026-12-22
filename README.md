@@ -164,6 +164,8 @@ Designed and directed by VirtualVision Labs, built with AI agents.
 
 **PontSon : Skydive entend enfin ton PC.** Musique, vidéos, jeux : il entend ce que tu entends. Outil indépendant, pas affilié à OpenAI.
 
+[La vidéo de 45 secondes est en haut de la page](#pontson-let-skydive-hear-your-pc) : d'abord sans PontSon, puis avec. Elle est en anglais. GitHub la démarre muette : monte le son.
+
 **À lire en premier : au départ, Skydive entend SEULEMENT le PC. Ta voix est coupée.** Si tu parles, il ne t'entend pas. Écris ta demande dans ChatGPT avant de le faire écouter.
 
 Pour lui parler aussi, réponds à la question **Parler à Skydive en même temps?** dans la fenêtre :
