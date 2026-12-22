@@ -1,14 +1,14 @@
-# PontSon: let Skydive hear your PC
+# PontSon: let ChatGPT Skydive hear your PC
 
 **Music, videos, games: it hears what you hear.** A small, free Windows program: one file, nothing to install except a free virtual cable. Unofficial. Not affiliated with OpenAI. [En français](#en-français)
+
+Skydive, the voice agent in the ChatGPT app, sees your screen but listens only to a microphone. It does not hear the video, the game or the music that plays on the PC. PontSon sends that sound to the microphone Skydive uses.
 
 https://github.com/user-attachments/assets/4de10df6-1933-4f42-b81a-eaaf3c947748
 
 *45 seconds, real recording: first without PontSon, then with it. GitHub starts videos muted, so turn the sound on.*
 
 ![PontSon is on: the meters, the voice buttons and three green or yellow lights](images/pontson-on.png)
-
-Skydive, the voice agent in the ChatGPT app, sees your screen but listens only to a microphone. It does not hear the video, the game or the music that plays on the PC. PontSon sends that sound to the microphone Skydive uses.
 
 ## Read this first: can I talk at the same time?
 
@@ -162,9 +162,9 @@ Designed and directed by VirtualVision Labs, built with AI agents.
 
 ## En français
 
-**PontSon : Skydive entend enfin ton PC.** Musique, vidéos, jeux : il entend ce que tu entends. Outil indépendant, pas affilié à OpenAI.
+**PontSon : Skydive, l'agent vocal de ChatGPT, entend enfin ton PC.** Musique, vidéos, jeux : il entend ce que tu entends. Outil indépendant, pas affilié à OpenAI.
 
-[La vidéo de 45 secondes est en haut de la page](#pontson-let-skydive-hear-your-pc) : d'abord sans PontSon, puis avec. Elle est en anglais. GitHub la démarre muette : monte le son.
+[La vidéo de 45 secondes est en haut de la page](#pontson-let-chatgpt-skydive-hear-your-pc) : d'abord sans PontSon, puis avec. Elle est en anglais. GitHub la démarre muette : monte le son.
 
 **À lire en premier : au départ, Skydive entend SEULEMENT le PC. Ta voix est coupée.** Si tu parles, il ne t'entend pas. Écris ta demande dans ChatGPT avant de le faire écouter.
 
