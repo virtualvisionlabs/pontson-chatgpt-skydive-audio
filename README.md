@@ -2,6 +2,10 @@
 
 **Music, videos, games: it hears what you hear.** A small, free Windows program: one file, nothing to install except a free virtual cable. Unofficial. Not affiliated with OpenAI. [En français](#en-français)
 
+https://github.com/user-attachments/assets/4de10df6-1933-4f42-b81a-eaaf3c947748
+
+*45 seconds, real recording: first without PontSon, then with it. GitHub starts videos muted, so turn the sound on.*
+
 ![PontSon is on: the meters, the voice buttons and three green or yellow lights](images/pontson-on.png)
 
 Skydive, the voice agent in the ChatGPT app, sees your screen but listens only to a microphone. It does not hear the video, the game or the music that plays on the PC. PontSon sends that sound to the microphone Skydive uses.
