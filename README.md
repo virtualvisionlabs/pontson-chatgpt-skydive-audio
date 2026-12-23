@@ -170,7 +170,7 @@ Close PontSon, then delete `PontSon.exe` and the folder `%LOCALAPPDATA%\PontSon`
 
 This is an independent community tool, made by VirtualVision Labs. It is not made, endorsed or supported by OpenAI or VB-Audio. "ChatGPT", "Skydive" and "VB-Cable" belong to their owners.
 
-Designed and directed by VirtualVision Labs, built with AI agents.
+Designed and directed by VirtualVision Labs.
 
 ---
 
