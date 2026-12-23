@@ -1,5 +1,5 @@
 // Automatic tests. Run tests\run.cmd. Needs VB-Cable for the sound tests.
-// The Windows default microphone is never touched: a text file plays the part of Windows.
+// The Windows default microphone is never changed: a text file plays the part of Windows.
 // Test sounds are noise at about -60 dB, practically inaudible, found again by correlation.
 using System;
 using System.Collections.Generic;
@@ -44,6 +44,7 @@ namespace PontSon
             if (only == "all" || only == "unit") { MeasureTests(); SignalTests(); CableNameTests(); MicrophoneTests(); SecretTests(); }
             if (only == "all" || only == "sound") SoundTests();
             if (only == "all" || only == "kill") KillTests();
+            if (only == "all" || only == "change") ChangeTests();
             if (only == "all" || only == "shutdown") ShutdownTests();
             if (only == "all" || only == "blind") BlindTests();
             Console.WriteLine("\n" + passed + " passed, " + failed + " failed");
@@ -186,6 +187,10 @@ namespace PontSon
                 pick(new[] { speakers, wide, french }) == french.Name && pick(new[] { speakers, wide, english }) == english.Name
                 && french.IsCable && !speakers.IsCable, "");
             Check("no cable: says so, and does not take the speakers", pick(new[] { speakers }) == "none", "");
+            Device adapter = Named("Speakers (Cable Matters USB Audio)", "Cable Matters USB Audio");
+            Device second = Named("CABLE-A Output (VB-Audio Cable A)", "VB-Audio Cable A");
+            Check("a real adapter with \"cable\" in its brand is not a virtual cable",
+                !adapter.IsCable && second.IsCable && usual.IsCable, "");
         }
 
         static Device Named(string name, string adapter) { return new Device { Id = name, Name = name, Adapter = adapter }; }
@@ -749,6 +754,87 @@ namespace PontSon
             Check("--stop while a secret is being drawn: it waits its turn and stops",
                 bye.StartsWith("Stopped") && p.WaitForExit(5000) && Three(d) == "A,A,A", bye);
             if (!p.HasExited) p.Kill();
+        }
+
+        // ------------------------------------------------------------ the Windows microphone changes, or was not a real one
+
+        static void ChangeTests()
+        {
+            // Installing VB-Cable can make it the Windows microphone. A real one is there, but nobody chose it.
+            string d = Fresh("c1", "cable", "cable", "cable", "A");
+            Process p = Run(exe, "--english", d);
+            Wait(10, () => Ask(d, "--status").Contains("\"window\": true"));
+            bool warned = Wait(3, () => Ask(d, "--status").Contains("\"cable_was_microphone\": true"));
+            Ask(d, "--start");
+            Wait(15, () => Ask(d, "--status").Contains("\"sound_flows\": true"));
+            string bye = Ask(d, "--stop");
+            Check("the cable was already the Windows microphone: said before the start and at the stop, nothing chosen for you",
+                warned && bye.StartsWith("Stopped") && bye.Contains("cable") && Three(d) == "cable,cable,cable", bye);
+            if (!p.WaitForExit(5000)) p.Kill();
+
+            d = Fresh("c2", "A", "A", "A", "A", "B");
+            p = StartPontSon(d);
+            string before = Ask(d, "--status");
+            var clock = Stopwatch.StartNew();
+            SetWindows(d, "B", "B", "B", "A", "B");
+            bool taken = Wait(5, () => Three(d) == "cable,cable,cable");
+            double seconds = clock.Elapsed.TotalSeconds;
+            Thread.Sleep(600);
+            string after = Ask(d, "--status");
+            Check("Windows changes the microphone while PontSon runs: taken back within a second, no alarm left",
+                taken && seconds < 1 && before.Contains("\"voice_surely_off\": true") && after.Contains("\"voice_surely_off\": true"),
+                Three(d) + " after " + seconds.ToString("0.00") + " s");
+            bye = Ask(d, "--stop");
+            Check("...and the newer choice is the one given back", Three(d) == "B,B,B" && bye.StartsWith("Stopped"), Three(d));
+            if (!p.WaitForExit(5000)) p.Kill();
+
+            d = Fresh("c3", "A", "A", "A", "A", "B");
+            p = StartPontSon(d);
+            for (int i = 0; i < 8; i++)
+            {
+                SetWindows(d, "B", "B", "B", "A", "B");
+                Thread.Sleep(500);
+            }
+            after = Ask(d, "--status");
+            Check("another program keeps changing it: PontSon stops fighting and says so",
+                after.Contains("MicrophoneChanged") && after.Contains("\"voice_surely_off\": false"), after);
+            Ask(d, "--stop");
+            Check("...and still gives the microphone back", Three(d) == "B,B,B", Three(d));
+            if (!p.WaitForExit(5000)) p.Kill();
+
+            d = Fresh("c4", "A", "A", "A", "A");
+            p = StartPontSon(d);
+            string odd = Ask(d, "--voice 7"), number = Ask(d, "--voice 1");
+            Check("--voice with a number is refused, and the voice stays off",
+                odd.StartsWith("ERROR") && number.StartsWith("ERROR") && Ask(d, "--status").Contains("\"voice\": \"off\""), odd);
+            Ask(d, "--stop");
+            if (!p.WaitForExit(5000)) p.Kill();
+            VoiceFollowsNewMicrophone();
+        }
+
+        /// <summary>With "Yes, headphones", the voice must come from the microphone chosen last, not from the old one.</summary>
+        static void VoiceFollowsNewMicrophone()
+        {
+            string d = Fresh("c5", "A", "A", "A", "A", "B");
+            int opened = 0;
+            var engine = new Engine(Mic(d), false) { Voice = Voice.Headphones };
+            engine.OpenVoice = (microphone, received) =>
+            {
+                Interlocked.Increment(ref opened);
+                return new FakeVoice(new float[0], received);
+            };
+            engine.Start();
+            try
+            {
+                bool flows = Wait(10, () => engine.Flowing);
+                Thread.Sleep(600);
+                int first = opened;
+                SetWindows(d, "B", "B", "B", "A", "B");
+                bool again = Wait(3, () => opened > first);
+                Check("another microphone chosen while talking: the voice is opened again on it", flows && first == 1 && again,
+                    "opened " + first + " then " + (opened - first));
+            }
+            finally { engine.Stop(); }
         }
 
         delegate bool EachWindow(IntPtr window, IntPtr x);

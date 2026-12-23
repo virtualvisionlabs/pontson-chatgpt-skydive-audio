@@ -47,6 +47,7 @@ namespace PontSon
         {
             public bool Looked, Cable, OutputIsCable, OldWindows, App;
             public string Mic;
+            public Usual Usual;
         }
 
         static string T(string english, string french) { return Program.T(english, french); }
@@ -333,7 +334,7 @@ namespace PontSon
             });
         }
 
-        static Ready Look()
+        Ready Look()
         {
             Device microphone = Devices.Default(Flow.Capture, Role.Communications);
             return new Ready
@@ -343,6 +344,7 @@ namespace PontSon
                 Cable = Cable.Input != null && Cable.Output != null,
                 OutputIsCable = Engine.OutputIsCable(),
                 Mic = microphone == null ? null : microphone.Name,
+                Usual = engine.UsualMicrophone,
                 App = ProcessTree.Root(ProcessTree.Snapshot(), Engine.App, Engine.Agent) != 0
             };
         }
@@ -439,15 +441,23 @@ namespace PontSon
 
             string title = T("Windows microphone", "Micro de Windows");
             bool taken = on && flows && Array.IndexOf(problems, Problem.MicrophoneChanged) < 0;
-            if (taken)
+            if (taken && r.Usual == Usual.Cable)
+                mic.Set(Theme.Green, title, T("PontSon (it was already the cable before)", "PontSon (c'était déjà le câble avant)"));
+            else if (taken && engine.ChangedMeanwhile)
+                mic.Set(Theme.Green, title,
+                    T("PontSon took it back (your new choice returns when you stop)",
+                      "PontSon l'a repris (ton nouveau choix revient à l'arrêt)"));
+            else if (taken)
                 mic.Set(Theme.Green, title,
                     T("PontSon (your own microphone comes back when you stop)", "PontSon (ton micro revient à l'arrêt)"));
-            else if (r.Mic == null)
+            else if (!on && r.Usual == Usual.Cable)
+                mic.Set(Theme.Yellow, title, T("the cable, not your own", "le câble, pas le tien"), true);
+            else if (r.Mic == null || r.Usual == Usual.None)
                 mic.Set(Theme.Yellow, title,
                     T("none, that is fine: PontSon will be the microphone", "aucun, ce n'est pas grave : PontSon sera le micro"),
                     on && flows);
             else
-                mic.Set(Theme.Green, title,
+                mic.Set(on && flows ? Theme.Yellow : Theme.Green, title,
                     on ? Short(r.Mic) : T("yours, untouched until you start", "le tien, pas touché avant le départ"), on && flows);
 
             if (Array.IndexOf(problems, Problem.DirectMicrophone) >= 0)
@@ -469,6 +479,8 @@ namespace PontSon
                 text = Advice.For(worst.Value);
             else if (!engine.Running && ready.OutputIsCable)
                 text = Advice.For(Problem.OutputIsCable);
+            else if (!engine.Running && ready.Usual == Usual.Cable)
+                text = Advice.CableIsMicrophone;
             else
                 text = Explain(engine.Voice);
             warning.ForeColor = worst != null ? Theme.Red : Theme.Yellow;
@@ -495,7 +507,7 @@ namespace PontSon
                     return Status();
                 case "voice":
                     Voice mode;
-                    if (words.Length < 2 || !Enum.TryParse(words[1], true, out mode)) return Program.BadVoice;
+                    if (words.Length < 2 || !Program.ParseVoice(words[1], out mode)) return Program.BadVoice;
                     engine.Voice = mode;
                     ShowState();
                     return Status();
@@ -504,7 +516,7 @@ namespace PontSon
                     if (engine.Running) GaveBack = engine.Stop();
                     BeginInvoke(new Action(Close));
                     return GaveBack
-                        ? "Stopped. Microphone as before."
+                        ? "Stopped. " + Program.GivenBack(engine.UsualMicrophone)
                         : "ERROR stopped, but the microphone could not be given back.";
                 case "blind-test":
                     return CommandBlindTest();
@@ -525,6 +537,7 @@ namespace PontSon
 
             var s = new StringBuilder("{");
             s.Append("\"running\": " + Json(engine.Running));
+            s.Append(", \"version\": \"" + Program.Version + "\"");
             s.Append(", \"window\": true");
             s.Append(", \"sound_flows\": " + Json(engine.Flowing));
             s.Append(", \"chatgpt_open\": " + Json(engine.Running ? engine.AppOpen : ready.App));
@@ -533,6 +546,8 @@ namespace PontSon
             s.Append(", \"voice_surely_off\": " + Json(engine.VoiceSurelyOff));
             s.Append(", \"heard_db\": " + (int)Peak.Db(lastHeard));
             s.Append(", \"cable_installed\": " + Json(ready.Cable));
+            s.Append(", \"cable_was_microphone\": " + Json(ready.Usual == Usual.Cable));
+            s.Append(", \"microphone_changed\": " + Json(engine.ChangedMeanwhile));
             s.Append(", \"problems\": [" + string.Join(", ", problems) + "]");
             if (secret != null)
                 s.Append(", \"blind_test\": {\"sha256\": \"" + secret.Fingerprint + "\", \"playing\": " + Json(secret.Playing)

@@ -1,5 +1,5 @@
 @echo off
-rem Builds and runs the tests. Optional argument: unit, sound, kill, shutdown or blind.
+rem Builds and runs the tests. Optional argument: unit, sound, kill, change, shutdown or blind.
 setlocal
 call "%~dp0..\build.cmd" || exit /b 1
 set "NET=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319"

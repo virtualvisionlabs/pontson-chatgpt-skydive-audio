@@ -85,6 +85,14 @@ foreach ($l in 'english', 'french') {
         Start-Case "$problem-$l" "--$l --start" $null { Save-Look }
         $env:PONTSON_TEST_PRETEND = $null
     }
+    Start-Case "cable-is-mic-$l" "--$l" $null { Save-Look } "cable`r`ncable`r`ncable`r`nA"
+    Start-Case "mic-changed-$l" "--$l --start" $null {
+        [IO.File]::WriteAllText("$env:PONTSON_TEST_DIR\windows.txt", "B`r`nB`r`nB`r`nA`r`nB"); Start-Sleep -Milliseconds 1500; Save-Look
+        1..6 | ForEach-Object {
+            [IO.File]::WriteAllText("$env:PONTSON_TEST_DIR\windows.txt", "B`r`nB`r`nB`r`nA`r`nB"); Start-Sleep -Milliseconds 500
+        }
+        Save-Look '-again'
+    }
     Start-Case "problem-$l" "--$l --start" 'FakeSkydive.exe' {
         $f = Start-Process $fake -ArgumentList 'record-real-mic 5' -PassThru -WindowStyle Hidden
         Start-Sleep -Milliseconds 2500; Save-Look; $f.WaitForExit()

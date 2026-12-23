@@ -16,7 +16,7 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("VirtualVision Labs")]
 [assembly: AssemblyProduct("PontSon")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 namespace PontSon
 {
@@ -30,10 +30,18 @@ namespace PontSon
         public static bool French;
         public static string T(string english, string french) { return French ? french : english; }
 
+        public static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+
         public const string BadVoice = "ERROR --voice off, speakers or headphones";
 
-        const string Help =
-@"PontSon lets Skydive hear the sound of this PC.
+        /// <summary>Only the three names: Enum.TryParse alone also takes numbers and lists.</summary>
+        public static bool ParseVoice(string text, out Voice mode)
+        {
+            return Enum.TryParse(text, true, out mode) && Enum.IsDefined(typeof(Voice), mode)
+                && string.Equals(text, mode.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        static readonly string Help = "PontSon " + Version + @" lets Skydive hear the sound of this PC.
 
   PontSon.exe                 open the window
   PontSon.exe --start         open the window and start
@@ -46,7 +54,8 @@ namespace PontSon
   PontSon.exe --restore       give the microphone back after a crash
   Add --english or --french to choose the language.
 
-Exit code: 0 = done, 1 = not running or refused, 5 = the microphone could not be given back.";
+Exit code: 0 = done, 1 = not open or refused, 5 = the microphone could not be given back.
+--status and --stop also return 0 when PontSon is not open.";
 
         [STAThread]
         static int Main(string[] args)
@@ -88,7 +97,7 @@ Exit code: 0 = done, 1 = not running or refused, 5 = the microphone could not be
                 if (!alone) return SendToWindow(pipe, voice, start);
 
                 Voice mode = Voice.Off;
-                if (voice != null && !Enum.TryParse(voice, true, out mode))
+                if (voice != null && !ParseVoice(voice, out mode))
                 {
                     Print(BadVoice);
                     return 1;
@@ -137,8 +146,15 @@ Exit code: 0 = done, 1 = not running or refused, 5 = the microphone could not be
                 if (i > 0) Thread.Sleep(1000); // at sign-in, Windows audio may not be ready yet
                 try { ok = microphone.GiveBack(0); } catch { }
             }
-            Print(ok ? "Microphone as before." : "The microphone could not be given back. Choose it in Settings > System > Sound.");
+            Print(ok ? GivenBack(microphone.Usual) : "The microphone could not be given back. Choose it in Settings > System > Sound.");
             return ok ? 0 : 5;
+        }
+
+        public static string GivenBack(Usual usual)
+        {
+            return usual == Usual.Cable
+                ? "Microphone as before: Windows uses the cable. Choose your own in Settings > System > Sound."
+                : "Microphone as before.";
         }
 
         static int OpenWindow(string pipe, Microphone microphone, Voice voice, bool start)

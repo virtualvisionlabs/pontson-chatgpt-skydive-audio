@@ -3,6 +3,19 @@ namespace PontSon
 {
     static class Advice
     {
+        /// <summary>Said before the start and at the stop: PontSon does not choose a microphone in somebody's place.</summary>
+        public static string CableIsMicrophone
+        {
+            get
+            {
+                return Program.T(
+                    "Windows already uses the cable as your microphone, so other programs do not hear you. " +
+                    "Choose your own in Sound settings: PontSon then gives that one back.",
+                    "Windows se sert déjà du câble comme micro : les autres programmes ne t'entendent pas. " +
+                    "Choisis le tien dans les réglages du son : c'est lui que PontSon te remettra.");
+            }
+        }
+
         public static string For(Problem problem)
         {
             switch (problem)
@@ -60,10 +73,10 @@ namespace PontSon
                         "Vérifie que CABLE Output n'est pas en sourdine dans les réglages du son.");
                 case Problem.MicrophoneChanged:
                     return Program.T(
-                        "The Windows microphone was changed: Skydive may be hearing the room instead of the PC. " +
-                        "Stop and start PontSon to take it back.",
-                        "Le micro de Windows a été changé : Skydive entend peut-être la pièce au lieu du PC. " +
-                        "Arrête et repars PontSon pour le reprendre.");
+                        "Another program keeps changing the Windows microphone: Skydive may be hearing the room instead of the PC. " +
+                        "Close that program, or stop PontSon.",
+                        "Un autre programme change sans arrêt le micro de Windows : Skydive entend peut-être la pièce au lieu du PC. " +
+                        "Ferme ce programme, ou arrête PontSon.");
                 case Problem.DirectMicrophone:
                     return Program.T(
                         "ChatGPT is listening to your REAL microphone directly: your voice is going out. " +

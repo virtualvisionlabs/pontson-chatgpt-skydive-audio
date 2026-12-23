@@ -76,6 +76,9 @@ namespace PontSon
         }
     }
 
+    /// <summary>What the Windows microphone is without PontSon.</summary>
+    enum Usual { Real, Cable, None }
+
     class Microphone
     {
         static readonly Role[] Roles = { Role.Console, Role.Multimedia, Role.Communications };
@@ -110,6 +113,21 @@ namespace PontSon
             return saved == null || saved[2] == "" || saved[2] == windows.CableId ? null : saved[2];
         }
 
+        /// <summary>
+        /// Cable: Windows already used it before PontSon, for at least one use, although a real microphone is there.
+        /// The installation of VB-Cable can do that. PontSon says so, but never picks a microphone in somebody's place.
+        /// </summary>
+        public Usual Usual
+        {
+            get
+            {
+                if (windows.ActiveMicrophones().Count == 0) return Usual.None;
+                string cable = windows.CableId;
+                string[] ids = ReadState() ?? Array.ConvertAll(Roles, r => windows.Get(r));
+                return cable != null && Array.IndexOf(ids, cable) >= 0 ? Usual.Cable : Usual.Real;
+            }
+        }
+
         /// <summary>True while the cable is the default microphone for every use.</summary>
         public bool IsCable
         {
@@ -120,12 +138,16 @@ namespace PontSon
             }
         }
 
-        /// <summary>Remembers the current microphone on disk FIRST, then puts the cable in its place.</summary>
-        public void Borrow()
+        /// <summary>
+        /// Remembers the current microphone on disk FIRST, then puts the cable in its place. False without a cable.
+        /// Done again while PontSon runs, it takes the microphone back and remembers the newer choice.
+        /// </summary>
+        public bool Borrow()
         {
-            Locked(() =>
+            return Locked(() =>
             {
                 string cable = windows.CableId;
+                if (cable == null) return false;
                 string[] saved = ReadState();
                 var before = new string[3];
                 for (int i = 0; i < 3; i++)

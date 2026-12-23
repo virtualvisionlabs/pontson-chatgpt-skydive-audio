@@ -46,6 +46,12 @@ namespace PontSon
         double sentLately, heardLately;
         int silentTicks;
 
+        // Windows or another program may change the microphone while PontSon runs. PontSon takes it back, but does not fight forever.
+        const int MostTakenBack = 5;
+        const double TakenBackSeconds = 60;
+        readonly Queue<DateTime> takenBack = new Queue<DateTime>();
+        volatile bool changedMeanwhile, fighting;
+
         Problem lastCable = Problem.CableError;
         volatile Problem[] problems = new Problem[0];
         volatile bool borrowed, appOpen, agentListening;
@@ -66,6 +72,12 @@ namespace PontSon
         public bool AppOpen { get { return appOpen; } }
         public bool AgentListening { get { return agentListening; } }
         public Problem[] Problems { get { return problems; } }
+
+        /// <summary>The microphone was changed since the start, and PontSon took it back.</summary>
+        public bool ChangedMeanwhile { get { return changedMeanwhile; } }
+
+        /// <summary>What the Windows microphone is without PontSon.</summary>
+        public Usual UsualMicrophone { get { return microphone.Usual; } }
         public float TakePc() { return pcPeak.Take(); }
         public float TakeVoice() { return voicePeak.Take(); }
         public float TakeHeard() { return heardPeak.Take(); }
@@ -94,6 +106,7 @@ namespace PontSon
             {
                 if (supervisor != null) return;
                 stopping = false; borrowed = false; problems = new Problem[0];
+                changedMeanwhile = false; fighting = false; takenBack.Clear();
                 if (!keepMicrophone) Guard.Start();
                 supervisor = new Thread(Supervise) { IsBackground = true, Name = "Supervisor" };
                 supervisor.Start();
@@ -137,6 +150,8 @@ namespace PontSon
         {
             for (int tick = 0; !stopping; tick++)
             {
+                // First, whatever else is wrong: until it is back, Skydive may hear the room.
+                if (borrowed) try { KeepTheMicrophone(); } catch (Exception e) { Log.Write("take back: " + e.Message); }
                 try { Look(tick); } catch (Exception e) { Log.Write("supervisor: " + e.Message); }
                 if (!keepMicrophone)
                 {
@@ -145,6 +160,19 @@ namespace PontSon
                 }
                 for (int i = 0; i < 5 && !stopping; i++) Thread.Sleep(50);
             }
+        }
+
+        void KeepTheMicrophone()
+        {
+            DateTime now = DateTime.UtcNow;
+            while (takenBack.Count > 0 && (now - takenBack.Peek()).TotalSeconds > TakenBackSeconds) takenBack.Dequeue();
+            fighting = takenBack.Count >= MostTakenBack;
+            if (fighting || microphone.IsCable) return;
+            takenBack.Enqueue(now);
+            if (!microphone.Borrow()) return;
+            changedMeanwhile = true;
+            Drop(ref voiceMic); // the voice comes from the microphone chosen last
+            Log.Write("microphone changed, taken back");
         }
 
         void Look(int tick)
@@ -248,11 +276,11 @@ namespace PontSon
             {
                 for (int i = 0; i < 40 && !Guard.Present() && !stopping; i++) Thread.Sleep(50);
                 if (stopping) return;
-                microphone.Borrow();
+                if (!microphone.Borrow()) return; // the cable has just gone: the next look says so
                 borrowed = true;
                 Log.Write("microphone borrowed" + (Guard.Present() ? ", guard present" : ", NO guard"));
             }
-            else if (borrowed && !microphone.IsCable) found.Add(Problem.MicrophoneChanged);
+            else if (borrowed && (fighting || !microphone.IsCable)) found.Add(Problem.MicrophoneChanged);
 
             LookForLeaks(processes, cableOut, found);
             problems = found.ToArray();

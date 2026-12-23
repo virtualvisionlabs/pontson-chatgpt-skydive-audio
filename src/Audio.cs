@@ -194,7 +194,20 @@ namespace PontSon
         public string Id, Name, Adapter;
         internal IMMDevice Raw;
 
-        public bool IsCable { get { return Adapter == Cable.Driver || Name.IndexOf("CABLE", StringComparison.OrdinalIgnoreCase) >= 0; } }
+        /// <summary>
+        /// Any virtual cable of VB-Audio, renamed or not. The word "cable" alone is not enough: real adapters have it in their brand.
+        /// </summary>
+        public bool IsCable
+        {
+            get
+            {
+                return Has(Adapter, "VB-Audio") && Has(Adapter, "Cable") || Has(Name, "VB-Audio") && Has(Name, "Cable")
+                    || Name.StartsWith("CABLE Input", StringComparison.OrdinalIgnoreCase)
+                    || Name.StartsWith("CABLE Output", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        static bool Has(string text, string part) { return text != null && text.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0; }
 
         public T Open<T>() where T : class
         {

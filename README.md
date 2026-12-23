@@ -18,7 +18,7 @@ To talk to Skydive too, answer the question in the window, **Talk to Skydive at 
 
 | Choose | When | What Skydive hears |
 |---|---|---|
-| **No, PC only** (at the start) | You only want it to listen to the PC | The PC. Never you. |
+| **No, PC only** (at the start) | You only want it to listen to the PC | The PC, not you |
 | **Yes, headphones** (best to talk) | You wear headphones or earphones | You and the PC, together |
 | **Yes, loudspeakers** | The sound comes out into the room | The PC, and you only while the PC and Skydive are quiet |
 
@@ -29,9 +29,15 @@ The two "Yes" choices were measured with a simulated Skydive and a simulated voi
 ## What it does
 
 - **Skydive does not hear itself.** The sound of the ChatGPT app is left out.
-- **Your voice is not sent**, unless you ask for it. Until then, PontSon does not even open your microphone.
-- **Your microphone comes back.** PontSon borrows the default microphone of Windows and returns it when you stop, even if PontSon crashes or is killed.
+- **Your voice is not sent**, unless you ask for it. Until then, PontSon does not even open your microphone. If the Windows microphone changes while PontSon runs, PontSon takes it back, but Skydive may hear the room for a moment.
+- **Your microphone comes back.** PontSon borrows the default microphone of Windows and returns it when you stop, even if PontSon crashes or is killed. If Windows was already using the cable as your microphone, PontSon tells you before the start and leaves that choice to you.
 - **Your loudspeaker volume does not matter.** The sound is taken before the Windows volume, so it works even when the PC is muted.
+
+## Where the sound goes
+
+**PontSon sends nothing to the Internet and saves no sound.** It has no network code. It only passes the sound to the cable, on your PC.
+
+**But Skydive hears everything your PC plays**, and Skydive is an online service: the other people in a call, a private video, your notifications. Stop PontSon before a private call.
 
 ## Tried with the real Skydive
 
@@ -53,14 +59,14 @@ It was one session on one PC, with a build of the same day. The handling of the 
 
 You need Windows 11, 64-bit, and [VB-Cable](https://vb-audio.com/Cable/), a free virtual audio cable by VB-Audio. PontSon does not include it. Windows 10 version 2004 or later may work, but nobody has tried it, and Microsoft [documents this kind of sound capture](https://learn.microsoft.com/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_process_loopback_params) only from a later build.
 
-1. Install VB-Cable from its official site and restart the PC.
+1. Install VB-Cable from its official site and restart the PC. Then look in the Windows sound settings: if the cable became your speakers or your microphone, choose your own again.
 2. Download `PontSon.exe` from the [Releases page](../../releases), open it and click **Let Skydive hear this PC**.
-3. Start Skydive. The meter shows what it hears. If ChatGPT shows "Paused" with your weekly limit, click **Continue**: Skydive does not listen before that.
+3. Start Skydive in the ChatGPT desktop app. In a web browser, PontSon cannot leave out Skydive's own voice. The meter shows what it hears. If ChatGPT shows "Paused" with your weekly limit, click **Continue**: Skydive does not listen before that.
 4. Click **Stop and put everything back**, or close the window.
 
 ### Windows warns about PontSon.exe
 
-The program is not signed. Windows may say "Windows protected your PC". You can compare the SHA-256 of the file with the one published next to it, then choose **More info**, **Run anyway**. You can also [build it yourself](#build-and-test): it takes one command.
+The program is not signed. Windows may say "Windows protected your PC". You can compare the SHA-256 of the file with the one published next to it, then choose **More info**, **Run anyway**. You can also [build it yourself](#build-and-test): it takes one command. Your own build has a different SHA-256, because the compiler writes the date into it.
 
 If **Smart App Control** is on in Windows 11, it can block PontSon with no such button. [Microsoft says](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003) that one app cannot be allowed on its own. Do not turn that protection off only for PontSon.
 
@@ -90,8 +96,10 @@ PontSon.exe --blind-test    draw and play a sealed secret, print its fingerprint
 PontSon.exe --reveal        print the secret
 PontSon.exe --stop          stop, give the microphone back, close the window
 PontSon.exe --restore       give the microphone back after a crash
-PontSon.exe --help          all the options
+PontSon.exe --help          the version and all the options
 ```
+
+`--blind-test` and `--reveal` need the PontSon window to be open.
 
 PontSon is a window program, so PowerShell does not wait for its answer. In a script, use the answer and it waits:
 
@@ -109,7 +117,7 @@ your voice, only if you ask -------+
 
 - The sound comes from the process loopback capture of Windows (WASAPI), which can leave one program out.
 - PontSon holds the cable for itself, so that no other program can slip its sound in.
-- A second small process watches the first. If PontSon stops answering, it gives the microphone back.
+- A second small process watches the first. If PontSon stops answering for about 15 seconds, it closes it and gives the microphone back.
 - When the PC is busy, PontSon keeps a little more sound in reserve instead of leaving holes.
 
 ## If something goes wrong
@@ -125,6 +133,8 @@ PontSon says what is wrong in its window, in plain words, and continues by itsel
 | "Listen to this device" is on for the cable | Stops sending, because it would make an endless echo | Acted out |
 | Microphones are blocked in the Windows privacy settings | Says which setting to change | Acted out |
 | You choose another output while it runs | Nothing changes: the sound is taken from the programs, not from the output | Sound on a second output: yes. Switching while it runs: no |
+| Windows or another program changes the microphone while PontSon runs | Takes it back, and returns the newer choice when you stop. After 5 changes in a minute, turns red: Skydive may hear the room | Yes, with a stand-in for Windows: back in about 0.2 s. With the real Skydive: no |
+| The cable was already your microphone before the start | Says so, with a button to the sound settings. Does not choose a microphone for you | Yes, with a stand-in for Windows |
 | PontSon is killed or freezes | A second process gives the microphone back | Yes |
 | Windows shuts down | Gives the microphone back first | With the messages Windows sends, not a real shutdown |
 | The power goes out | Gives the microphone back at the next sign-in | The command: yes. A real power cut: no |
@@ -150,7 +160,11 @@ In a terminal, in this folder:
 
 The first command makes `build\PontSon.exe`.
 
-The build uses the C# compiler that is already inside Windows. There is nothing to download. The sound tests need VB-Cable. They play noise at about -60 dB and never touch your default microphone.
+The build uses the C# compiler that is already inside Windows. There is nothing to download. The sound tests need VB-Cable. They play noise at about -60 dB. They never change your default microphone. A few of them open a real microphone for some seconds and throw the sound away.
+
+## Remove it
+
+Close PontSon, then delete `PontSon.exe` and the folder `%LOCALAPPDATA%\PontSon` (a short log, without any sound or device name). VB-Cable has its own uninstaller.
 
 ## Not affiliated
 
@@ -179,14 +193,17 @@ Ces deux choix ont été mesurés avec un faux Skydive et une fausse voix, pas e
 
 Il faut Windows 11, 64 bits. Windows 10 n'a pas été essayé.
 
-1. Installe [VB-Cable](https://vb-audio.com/Cable/) (gratuit) depuis son site officiel, puis redémarre le PC.
+1. Installe [VB-Cable](https://vb-audio.com/Cable/) (gratuit) depuis son site officiel, puis redémarre le PC. Regarde ensuite les réglages du son de Windows : si le câble est devenu tes haut-parleurs ou ton micro, rechoisis les tiens.
 2. Télécharge `PontSon.exe` dans la page [Releases](../../releases), ouvre-le et clique **Faire entendre ce PC à Skydive**.
-3. Pars Skydive. Si ChatGPT affiche « Paused » avec ta limite de la semaine, clique « Continue ».
+3. Pars Skydive dans l'application de bureau de ChatGPT, pas dans un navigateur. Si ChatGPT affiche « Paused » avec ta limite de la semaine, clique « Continue ».
 4. Pour arrêter, clique **Arrêter et tout remettre**, ou ferme la fenêtre.
 
 - Skydive ne s'entend pas lui-même.
-- Ta voix n'est pas envoyée, sauf si tu le demandes.
-- Ton micro revient comme avant à l'arrêt, même après une panne.
+- Ta voix n'est pas envoyée, sauf si tu le demandes. Si le micro de Windows change en cours de route, PontSon le reprend, mais Skydive peut entendre la pièce un instant.
+- Ton micro revient comme avant à l'arrêt, même après une panne. Si Windows se servait déjà du câble comme micro, PontSon te le dit avant le départ et te laisse choisir.
+- **Où va le son :** PontSon n'envoie rien sur Internet et n'enregistre aucun son. Mais Skydive, un service en ligne, entend tout ce que ton PC joue : les autres dans un appel, une vidéo privée, tes notifications. Arrête PontSon avant un appel privé.
+- Pendant que PontSon roule, tout programme qui prend le micro par défaut reçoit le son du PC au lieu de ta voix, un appel vidéo par exemple.
+- Si tu choisis un autre micro dans ChatGPT, Skydive écoute celui-là. PontSon t'avertit quand il le voit.
 - Le programme n'est pas signé : Windows peut dire « Windows a protégé votre ordinateur » : choisis « Informations complémentaires », puis « Exécuter quand même ». Si le Contrôle intelligent des applications de Windows 11 est allumé, il peut le bloquer pour de bon.
 
 La fenêtre est en français si ton Windows est en français.
